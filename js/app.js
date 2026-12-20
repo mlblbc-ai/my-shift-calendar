@@ -1,0 +1,577 @@
+/* UI for نوباتي / MyShifts */
+(function () {
+  const $ = (sel) => document.querySelector(sel);
+
+  const ui = {
+    year: 0,
+    month: 0, // 0-11
+    paint: false,
+    paintType: null, // type id, or '__erase'
+    dayDate: null,
+    editingType: null,
+    editingColor: null,
+  };
+
+  /* ---------- helpers ---------- */
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function dateKey(y, m, d) { return `${y}-${pad(m + 1)}-${pad(d)}`; }
+  function todayKey() {
+    const n = new Date();
+    return dateKey(n.getFullYear(), n.getMonth(), n.getDate());
+  }
+  function parseKey(k) {
+    const [y, m, d] = k.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function fmtTime(hhmm) {
+    if (!hhmm) return '';
+    let [h, m] = hhmm.split(':').map(Number);
+    const pm = h >= 12;
+    let h12 = h % 12; if (h12 === 0) h12 = 12;
+    const mm = m ? `:${pad(m)}` : '';
+    if (LANG === 'ar') return `${h12}${mm} ${pm ? 'م' : 'ص'}`;
+    return `${h12}${mm} ${pm ? 'PM' : 'AM'}`;
+  }
+
+  function typeSummary(type) {
+    if (type.noHours) return t('noHours');
+    const s = `${fmtTime(type.start)} – ${fmtTime(type.end)} · ${t('hoursLabel', typeHours(type))}`;
+    return isOvernight(type) ? `${s} · ${t('overnight')}` : s;
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
+  }
+
+  function confirmDialog(text, yesLabel) {
+    return new Promise((resolve) => {
+      const dlg = $('#confirm-dialog');
+      $('#confirm-text').textContent = text;
+      $('#confirm-yes').textContent = yesLabel || t('confirm');
+      dlg.returnValue = '';
+      dlg.addEventListener('close', () => resolve(dlg.returnValue === 'yes'), { once: true });
+      dlg.showModal();
+    });
+  }
+
+  /* ---------- theme & language ---------- */
+  function applyTheme() {
+    const s = Store.state.settings.theme;
+    const dark = s === 'dark' || (s === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#0f172a' : '#2563eb');
+  }
+
+  function applyLanguage() {
+    LANG = resolveLang(Store.state.settings.lang);
+    document.documentElement.lang = LANG;
+    document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
+    document.title = t('appName');
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+      el.setAttribute('aria-label', t(el.dataset.i18nAria));
+      el.title = t(el.dataset.i18nAria);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+    const ws = $('#set-weekstart');
+    ws.innerHTML = '';
+    [6, 0, 1].forEach((d) => {
+      const o = document.createElement('option');
+      o.value = String(d);
+      o.textContent = t('days')[d];
+      ws.appendChild(o);
+    });
+    ws.value = String(Store.state.settings.weekStart);
+  }
+
+  /* ---------- calendar ---------- */
+  function renderCalendar() {
+    const { year, month } = ui;
+    const weekStart = Number(Store.state.settings.weekStart);
+    const narrow = window.innerWidth < 430 && I18N[LANG].monthsShort;
+    $('#month-title').textContent = `${(narrow ? I18N[LANG].monthsShort : t('months'))[month]} ${year}`;
+    $('#month-title').title = `${t('months')[month]} ${year}`;
+
+    const wd = $('#weekdays');
+    wd.innerHTML = '';
+    for (let i = 0; i < 7; i++) {
+      const d = (weekStart + i) % 7;
+      const el = document.createElement('div');
+      el.textContent = t('daysShort')[d];
+      if (d === 5) el.classList.add('weekend');
+      wd.appendChild(el);
+    }
+
+    const grid = $('#grid');
+    grid.innerHTML = '';
+    const first = new Date(year, month, 1);
+    const offset = (first.getDay() - weekStart + 7) % 7;
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const tk = todayKey();
+
+    for (let i = 0; i < offset; i++) {
+      const blank = document.createElement('div');
+      blank.className = 'cell blank';
+      grid.appendChild(blank);
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const key = dateKey(year, month, d);
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = 'cell';
+      cell.dataset.date = key;
+      if (key === tk) cell.classList.add('today');
+      const isHoliday = Object.prototype.hasOwnProperty.call(Store.state.holidays, key);
+      if (isHoliday) cell.classList.add('holiday');
+
+      const num = document.createElement('span');
+      num.className = 'num';
+      num.textContent = d;
+      cell.appendChild(num);
+
+      if (isHoliday) {
+        const mark = document.createElement('span');
+        mark.className = 'holiday-mark';
+        mark.textContent = '★';
+        const hn = Store.state.holidays[key];
+        mark.title = hn || t('officialHoliday');
+        cell.appendChild(mark);
+      }
+      if (Store.state.notes[key]) {
+        const nd = document.createElement('span');
+        nd.className = 'note-dot';
+        nd.title = Store.state.notes[key];
+        cell.appendChild(nd);
+      }
+
+      const chips = document.createElement('div');
+      chips.className = 'cell-shifts';
+      for (const id of Store.shiftsOn(key)) {
+        const type = Store.typeById(id);
+        if (!type) continue;
+        const c = document.createElement('span');
+        c.className = 'shift-chip';
+        c.style.background = type.color;
+        c.textContent = Store.typeName(type).replace(/\//g, '/\u200b');
+        c.title = Store.typeName(type);
+        chips.appendChild(c);
+      }
+      cell.appendChild(chips);
+
+      const labelParts = [`${d} ${t('months')[month]}`];
+      if (isHoliday) labelParts.push(t('officialHoliday'));
+      Store.shiftsOn(key).forEach((id) => { const ty = Store.typeById(id); if (ty) labelParts.push(Store.typeName(ty)); });
+      cell.setAttribute('aria-label', labelParts.join('، '));
+
+      grid.appendChild(cell);
+    }
+    renderStats();
+  }
+
+  function renderStats() {
+    const { year, month } = ui;
+    const prefix = `${year}-${pad(month + 1)}-`;
+    let hours = 0, count = 0, hHours = 0, hCount = 0;
+    const perType = new Map();
+    for (const [date, ids] of Object.entries(Store.state.shifts)) {
+      if (!date.startsWith(prefix)) continue;
+      const isHoliday = Object.prototype.hasOwnProperty.call(Store.state.holidays, date);
+      for (const id of ids) {
+        const type = Store.typeById(id);
+        if (!type) continue;
+        perType.set(id, (perType.get(id) || 0) + 1);
+        if (type.noHours) continue;
+        const h = typeHours(type);
+        hours += h; count++;
+        if (isHoliday) { hHours += h; hCount++; }
+      }
+    }
+    const el = $('#stats');
+    el.innerHTML = '';
+    const title = document.createElement('h2');
+    title.className = 'section-title';
+    title.textContent = t('statsTitle');
+    el.appendChild(title);
+
+    if (perType.size === 0) {
+      const p = document.createElement('p');
+      p.className = 'muted';
+      p.textContent = t('noShifts');
+      el.appendChild(p);
+      return;
+    }
+
+    const tiles = document.createElement('div');
+    tiles.className = 'tiles';
+    const addTile = (label, value, cls) => {
+      const tile = document.createElement('div');
+      tile.className = 'tile' + (cls ? ' ' + cls : '');
+      const v = document.createElement('div'); v.className = 'tile-value'; v.textContent = fmtNum(value);
+      const l = document.createElement('div'); l.className = 'tile-label'; l.textContent = label;
+      tile.append(v, l);
+      tiles.appendChild(tile);
+    };
+    addTile(t('totalHours'), hours);
+    addTile(t('shiftCount'), count);
+    addTile(t('holidayShifts'), hCount, 'holiday-tile');
+    addTile(t('holidayHours'), hHours, 'holiday-tile');
+    el.appendChild(tiles);
+
+    const legend = document.createElement('div');
+    legend.className = 'legend';
+    for (const type of Store.state.types) {
+      const n = perType.get(type.id);
+      if (!n) continue;
+      const item = document.createElement('span');
+      item.className = 'legend-item';
+      const sw = document.createElement('span'); sw.className = 'swatch'; sw.style.background = type.color;
+      item.append(sw, document.createTextNode(`${Store.typeName(type)} × ${n}`));
+      legend.appendChild(item);
+    }
+    el.appendChild(legend);
+  }
+
+  function goMonth(delta) {
+    let m = ui.month + delta, y = ui.year;
+    if (m < 0) { m = 11; y--; } else if (m > 11) { m = 0; y++; }
+    ui.month = m; ui.year = y;
+    renderCalendar();
+  }
+
+  function goToday() {
+    const n = new Date();
+    ui.year = n.getFullYear(); ui.month = n.getMonth();
+    renderCalendar();
+  }
+
+  /* ---------- paint mode ---------- */
+  function renderPaintBar() {
+    const bar = $('#paint-bar');
+    bar.hidden = !ui.paint;
+    $('#btn-paint').setAttribute('aria-pressed', String(ui.paint));
+    $('#btn-paint').classList.toggle('active', ui.paint);
+    if (!ui.paint) return;
+    if (!ui.paintType || (ui.paintType !== '__erase' && !Store.typeById(ui.paintType))) {
+      ui.paintType = Store.state.types[0] ? Store.state.types[0].id : '__erase';
+    }
+    const row = $('#paint-types');
+    row.innerHTML = '';
+    for (const type of Store.state.types) {
+      row.appendChild(makeTypeChip(type, ui.paintType === type.id, () => { ui.paintType = type.id; renderPaintBar(); }));
+    }
+    const erase = document.createElement('button');
+    erase.type = 'button';
+    erase.className = 'chip erase' + (ui.paintType === '__erase' ? ' selected' : '');
+    erase.textContent = t('eraser');
+    erase.setAttribute('aria-pressed', String(ui.paintType === '__erase'));
+    erase.addEventListener('click', () => { ui.paintType = '__erase'; renderPaintBar(); });
+    row.appendChild(erase);
+  }
+
+  function makeTypeChip(type, selected, onClick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (selected ? ' selected' : '');
+    b.style.setProperty('--chip-color', type.color);
+    b.setAttribute('aria-pressed', String(selected));
+    const sw = document.createElement('span'); sw.className = 'swatch'; sw.style.background = type.color;
+    b.append(sw, document.createTextNode(Store.typeName(type)));
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function paintDay(key) {
+    if (ui.paintType === '__erase') {
+      delete Store.state.shifts[key];
+      Store.save();
+    } else {
+      Store.toggleShift(key, ui.paintType);
+    }
+    renderCalendar();
+  }
+
+  /* ---------- day dialog ---------- */
+  function openDay(key) {
+    ui.dayDate = key;
+    const date = parseKey(key);
+    $('#day-title').textContent = `${t('days')[date.getDay()]} ${date.getDate()} ${t('months')[date.getMonth()]} ${date.getFullYear()}`;
+    renderDayTypes();
+    const isHoliday = Object.prototype.hasOwnProperty.call(Store.state.holidays, key);
+    $('#day-holiday').checked = isHoliday;
+    $('#day-holiday-name').hidden = !isHoliday;
+    $('#day-holiday-name').value = isHoliday ? Store.state.holidays[key] : '';
+    $('#day-note').value = Store.state.notes[key] || '';
+    $('#day-dialog').showModal();
+  }
+
+  function renderDayTypes() {
+    const key = ui.dayDate;
+    const row = $('#day-types');
+    row.innerHTML = '';
+    const on = Store.shiftsOn(key);
+    for (const type of Store.state.types) {
+      const chip = makeTypeChip(type, on.includes(type.id), () => {
+        Store.toggleShift(key, type.id);
+        renderDayTypes();
+        renderCalendar();
+      });
+      const sub = document.createElement('small');
+      sub.className = 'chip-sub';
+      sub.textContent = type.noHours ? '' : `${fmtTime(type.start)} – ${fmtTime(type.end)}`;
+      if (sub.textContent) chip.appendChild(sub);
+      row.appendChild(chip);
+    }
+  }
+
+  function saveDayExtras() {
+    const key = ui.dayDate;
+    if (!key) return;
+    Store.setHoliday(key, $('#day-holiday').checked, $('#day-holiday-name').value);
+    Store.setNote(key, $('#day-note').value);
+    renderCalendar();
+  }
+
+  /* ---------- settings ---------- */
+  function showSettings(show) {
+    $('#calendar-view').hidden = show;
+    $('#settings-view').hidden = !show;
+    if (show) {
+      $('#set-lang').value = Store.state.settings.lang;
+      $('#set-theme').value = Store.state.settings.theme;
+      $('#set-weekstart').value = String(Store.state.settings.weekStart);
+      renderTypesList();
+      window.scrollTo(0, 0);
+    } else {
+      renderCalendar();
+      renderPaintBar();
+    }
+  }
+
+  function renderTypesList() {
+    const list = $('#types-list');
+    list.innerHTML = '';
+    for (const type of Store.state.types) {
+      const row = document.createElement('div');
+      row.className = 'type-row';
+      const sw = document.createElement('span'); sw.className = 'swatch big'; sw.style.background = type.color;
+      const info = document.createElement('div'); info.className = 'type-info';
+      const name = document.createElement('div'); name.className = 'type-name'; name.textContent = Store.typeName(type);
+      const sub = document.createElement('div'); sub.className = 'muted small'; sub.textContent = typeSummary(type);
+      info.append(name, sub);
+      const edit = document.createElement('button');
+      edit.type = 'button'; edit.className = 'link-btn'; edit.textContent = t('edit');
+      edit.addEventListener('click', () => openTypeEditor(type));
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'link-btn danger-text'; del.textContent = t('delete');
+      del.addEventListener('click', async () => {
+        const n = Store.typeUsage(type.id);
+        const ok = await confirmDialog(t('deleteTypeConfirm', Store.typeName(type), n), t('delete'));
+        if (!ok) return;
+        Store.deleteType(type.id);
+        renderTypesList();
+      });
+      row.append(sw, info, edit, del);
+      list.appendChild(row);
+    }
+  }
+
+  function openTypeEditor(type) {
+    ui.editingType = type || null;
+    const base = type || { name: '', start: '08:00', end: '16:00', noHours: false, color: unusedColor() };
+    $('#type-title').textContent = type ? t('editType') : t('newType');
+    $('#type-name').value = type ? Store.typeName(type) : '';
+    $('#type-start').value = base.start || '08:00';
+    $('#type-end').value = base.end || '16:00';
+    $('#type-nohours').checked = !!base.noHours;
+    ui.editingColor = base.color;
+    renderColorPicker();
+    updateTypeForm();
+    $('#type-dialog').showModal();
+  }
+
+  function unusedColor() {
+    const used = new Set(Store.state.types.map((x) => x.color));
+    return PALETTE.find((c) => !used.has(c)) || PALETTE[0];
+  }
+
+  function renderColorPicker() {
+    const row = $('#type-colors');
+    row.innerHTML = '';
+    const colors = PALETTE.includes(ui.editingColor) ? PALETTE : PALETTE.concat([ui.editingColor]);
+    for (const c of colors) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'color-swatch' + (c === ui.editingColor ? ' selected' : '');
+      b.style.background = c;
+      b.setAttribute('aria-label', c);
+      b.setAttribute('aria-pressed', String(c === ui.editingColor));
+      b.addEventListener('click', () => { ui.editingColor = c; renderColorPicker(); });
+      row.appendChild(b);
+    }
+    const custom = document.createElement('input');
+    custom.type = 'color';
+    custom.className = 'color-custom';
+    custom.value = ui.editingColor;
+    custom.setAttribute('aria-label', t('color'));
+    custom.addEventListener('input', () => { ui.editingColor = custom.value; });
+    custom.addEventListener('change', () => renderColorPicker());
+    row.appendChild(custom);
+  }
+
+  function updateTypeForm() {
+    const noHours = $('#type-nohours').checked;
+    $('#type-times').hidden = noHours;
+    const draft = { start: $('#type-start').value, end: $('#type-end').value, noHours };
+    $('#type-hours').textContent = noHours ? '' : typeSummary(draft);
+  }
+
+  function saveTypeFromForm() {
+    const name = $('#type-name').value.trim();
+    if (!name) return false;
+    const old = ui.editingType;
+    const noHours = $('#type-nohours').checked;
+    const type = {
+      id: old ? old.id : newTypeId(),
+      key: old ? old.key : null,
+      // Keep default names translatable until the user renames them.
+      name: old && old.key && !old.name && name === Store.typeName(old) ? null : name,
+      start: noHours ? '' : $('#type-start').value,
+      end: noHours ? '' : $('#type-end').value,
+      color: ui.editingColor,
+      noHours,
+    };
+    if (!noHours && (!type.start || !type.end)) return false;
+    Store.upsertType(type);
+    return true;
+  }
+
+  function download(filename, text) {
+    const blob = new Blob([text], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  /* ---------- swipe ---------- */
+  function attachSwipe(el) {
+    let x0 = null, y0 = null;
+    el.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+    }, { passive: true });
+    el.addEventListener('touchend', (e) => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0;
+      const dy = e.changedTouches[0].clientY - y0;
+      x0 = null;
+      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      const rtl = document.documentElement.dir === 'rtl';
+      // Swiping toward the "previous" side reveals the next month.
+      const next = rtl ? dx > 0 : dx < 0;
+      goMonth(next ? 1 : -1);
+    }, { passive: true });
+  }
+
+  /* ---------- wiring ---------- */
+  function bind() {
+    $('#btn-prev').addEventListener('click', () => goMonth(-1));
+    $('#btn-next').addEventListener('click', () => goMonth(1));
+    $('#btn-today').addEventListener('click', goToday);
+    $('#btn-paint').addEventListener('click', () => { ui.paint = !ui.paint; renderPaintBar(); });
+    $('#btn-settings').addEventListener('click', () => showSettings(true));
+    $('#btn-back').addEventListener('click', () => showSettings(false));
+
+    $('#grid').addEventListener('click', (e) => {
+      const cell = e.target.closest('.cell[data-date]');
+      if (!cell) return;
+      if (ui.paint) paintDay(cell.dataset.date); else openDay(cell.dataset.date);
+    });
+    attachSwipe($('#calendar-view'));
+
+    // Day dialog
+    $('#day-holiday').addEventListener('change', () => {
+      const on = $('#day-holiday').checked;
+      $('#day-holiday-name').hidden = !on;
+      if (on) $('#day-holiday-name').focus();
+    });
+    $('#day-dialog').addEventListener('close', () => { saveDayExtras(); ui.dayDate = null; });
+    $('#day-dialog').addEventListener('click', (e) => { if (e.target === $('#day-dialog')) $('#day-dialog').close(); });
+    $('#day-clear').addEventListener('click', () => {
+      Store.clearDay(ui.dayDate);
+      $('#day-holiday').checked = false;
+      $('#day-holiday-name').value = '';
+      $('#day-note').value = '';
+      $('#day-dialog').close();
+    });
+
+    // Settings
+    $('#set-lang').addEventListener('change', (e) => {
+      Store.setSetting('lang', e.target.value);
+      applyLanguage();
+      renderTypesList();
+    });
+    $('#set-theme').addEventListener('change', (e) => { Store.setSetting('theme', e.target.value); applyTheme(); });
+    $('#set-weekstart').addEventListener('change', (e) => Store.setSetting('weekStart', Number(e.target.value)));
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+    $('#btn-add-type').addEventListener('click', () => openTypeEditor(null));
+    $('#type-nohours').addEventListener('change', updateTypeForm);
+    $('#type-start').addEventListener('input', updateTypeForm);
+    $('#type-end').addEventListener('input', updateTypeForm);
+    $('#type-cancel').addEventListener('click', () => $('#type-dialog').close());
+    $('#type-form').addEventListener('submit', (e) => {
+      if (!saveTypeFromForm()) { e.preventDefault(); $('#type-name').focus(); return; }
+      renderTypesList();
+    });
+
+    $('#btn-export').addEventListener('click', () => {
+      download(`myshifts-backup-${todayKey()}.json`, Store.exportJSON());
+      toast(t('exportDone'));
+    });
+    $('#btn-import').addEventListener('click', () => $('#import-file').click());
+    $('#import-file').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      const text = await file.text();
+      try {
+        const parsed = JSON.parse(text);
+        if (!isValidState(parsed)) throw new Error('invalid');
+      } catch (err) {
+        toast(t('importFail'));
+        return;
+      }
+      if (!(await confirmDialog(t('importConfirm'), t('import')))) return;
+      Store.importJSON(text);
+      applyTheme();
+      applyLanguage();
+      showSettings(true);
+      toast(t('importDone'));
+    });
+  }
+
+  function init() {
+    Store.load();
+    applyTheme();
+    applyLanguage();
+    const n = new Date();
+    ui.year = n.getFullYear(); ui.month = n.getMonth();
+    bind();
+    renderCalendar();
+    renderPaintBar();
+
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW registration failed', e));
+    }
+  }
+
+  init();
+})();

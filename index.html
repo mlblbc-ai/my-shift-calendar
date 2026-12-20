@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="description" content="نوباتي: كالندر الشيفتات">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="نوباتي">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>نوباتي</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Calendar view -->
+    <section id="calendar-view" class="view">
+      <header class="topbar">
+        <button id="btn-prev" class="icon-btn" data-i18n-aria="prevMonth">
+          <svg viewBox="0 0 24 24" class="chev chev-prev"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
+        <h1 id="month-title" class="month-title"></h1>
+        <button id="btn-next" class="icon-btn" data-i18n-aria="nextMonth">
+          <svg viewBox="0 0 24 24" class="chev chev-next"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+        <div class="topbar-actions">
+          <button id="btn-today" class="pill-btn" data-i18n="today"></button>
+          <button id="btn-paint" class="icon-btn" data-i18n-aria="paintMode" aria-pressed="false">
+            <svg viewBox="0 0 24 24"><path d="M4 20c2 0 4-1 4-3a2 2 0 0 0-4 0c0 1-1 2-2 2 1 1 1 1 2 1z"/><path d="M9.5 14.5L20 4l0 0a1.4 1.4 0 0 0-2-2L7.5 12.5"/></svg>
+          </button>
+          <button id="btn-settings" class="icon-btn" data-i18n-aria="settings">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="paint-bar" class="paint-bar" hidden>
+        <span class="paint-hint" data-i18n="paintHint"></span>
+        <div id="paint-types" class="chip-row"></div>
+      </div>
+
+      <div id="weekdays" class="weekdays"></div>
+      <div id="grid" class="grid" role="grid"></div>
+
+      <section id="stats" class="stats"></section>
+    </section>
+
+    <!-- Settings view -->
+    <section id="settings-view" class="view" hidden>
+      <header class="topbar">
+        <button id="btn-back" class="icon-btn" data-i18n-aria="back">
+          <svg viewBox="0 0 24 24" class="chev chev-prev"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
+        <h1 class="month-title" data-i18n="settings"></h1>
+      </header>
+      <div class="settings-body">
+        <div class="card">
+          <label class="row">
+            <span data-i18n="language"></span>
+            <select id="set-lang">
+              <option value="auto" data-i18n="langAuto"></option>
+              <option value="ar">العربية</option>
+              <option value="en">English</option>
+            </select>
+          </label>
+          <label class="row">
+            <span data-i18n="theme"></span>
+            <select id="set-theme">
+              <option value="auto" data-i18n="themeAuto"></option>
+              <option value="light" data-i18n="themeLight"></option>
+              <option value="dark" data-i18n="themeDark"></option>
+            </select>
+          </label>
+          <label class="row">
+            <span data-i18n="weekStart"></span>
+            <select id="set-weekstart"></select>
+          </label>
+        </div>
+
+        <h2 class="section-title" data-i18n="shiftTypes"></h2>
+        <div id="types-list" class="card"></div>
+        <button id="btn-add-type" class="wide-btn" data-i18n="addType"></button>
+
+        <h2 class="section-title" data-i18n="backup"></h2>
+        <div class="card">
+          <p class="muted" data-i18n="backupHint"></p>
+          <div class="btn-row">
+            <button id="btn-export" class="wide-btn" data-i18n="export"></button>
+            <button id="btn-import" class="wide-btn secondary" data-i18n="import"></button>
+            <input id="import-file" type="file" accept="application/json,.json" hidden>
+          </div>
+        </div>
+        <p class="muted center app-version">نوباتي · MyShifts · v1.0.0</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- Day editor -->
+  <dialog id="day-dialog" class="sheet">
+    <form method="dialog" class="sheet-body">
+      <h2 id="day-title" class="sheet-title"></h2>
+      <h3 class="label" data-i18n="shifts"></h3>
+      <div id="day-types" class="chip-row wrap"></div>
+      <label class="row check-row">
+        <input type="checkbox" id="day-holiday">
+        <span data-i18n="officialHoliday"></span>
+      </label>
+      <input type="text" id="day-holiday-name" class="text-input" data-i18n-placeholder="holidayNamePh" hidden>
+      <h3 class="label" data-i18n="note"></h3>
+      <textarea id="day-note" class="text-input" rows="2" data-i18n-placeholder="notePh"></textarea>
+      <div class="btn-row">
+        <button type="button" id="day-clear" class="wide-btn secondary" data-i18n="clearDay"></button>
+        <button type="submit" id="day-done" class="wide-btn" data-i18n="done"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Shift type editor -->
+  <dialog id="type-dialog" class="sheet">
+    <form method="dialog" class="sheet-body" id="type-form">
+      <h2 id="type-title" class="sheet-title"></h2>
+      <label class="field">
+        <span data-i18n="typeName"></span>
+        <input type="text" id="type-name" class="text-input" required maxlength="30">
+      </label>
+      <label class="row check-row">
+        <input type="checkbox" id="type-nohours">
+        <span data-i18n="noHours"></span>
+      </label>
+      <div class="time-row" id="type-times">
+        <label class="field">
+          <span data-i18n="start"></span>
+          <input type="time" id="type-start" class="text-input">
+        </label>
+        <label class="field">
+          <span data-i18n="end"></span>
+          <input type="time" id="type-end" class="text-input">
+        </label>
+      </div>
+      <p id="type-hours" class="muted"></p>
+      <h3 class="label" data-i18n="color"></h3>
+      <div id="type-colors" class="color-row"></div>
+      <div class="btn-row">
+        <button type="button" id="type-cancel" class="wide-btn secondary" data-i18n="cancel"></button>
+        <button type="submit" id="type-save" class="wide-btn" data-i18n="save"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Confirm -->
+  <dialog id="confirm-dialog" class="sheet small">
+    <form method="dialog" class="sheet-body">
+      <p id="confirm-text"></p>
+      <div class="btn-row">
+        <button value="no" class="wide-btn secondary" data-i18n="cancel"></button>
+        <button value="yes" class="wide-btn danger" id="confirm-yes" data-i18n="confirm"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
