@@ -1,5 +1,5 @@
 /* Offline support: cache the app shell, serve it cache-first, refresh in the background. */
-const CACHE = 'myshifts-v1.3.0';
+const CACHE = 'myshifts-v1.4.0';
 const ASSETS = [
   './',
   'index.html',

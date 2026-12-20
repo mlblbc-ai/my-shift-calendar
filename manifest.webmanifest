@@ -1,7 +1,7 @@
 {
   "name": "نوباتي MyShifts",
   "short_name": "نوباتي",
-  "description": "كالندر الشيفتات · Shift calendar",
+  "description": "تقويم المناوبات · Shift calendar",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

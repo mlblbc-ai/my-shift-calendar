@@ -546,6 +546,15 @@
       download(`myshifts-backup-${todayKey()}.json`, Store.exportJSON());
       toast(t('exportDone'));
     });
+    $('#btn-reset').addEventListener('click', async () => {
+      if (!(await confirmDialog(t('resetConfirm'), t('resetYes')))) return;
+      Store.reset();
+      ui.paint = false;
+      applyTheme();
+      applyLanguage();
+      showSettings(true);
+      toast(t('resetDone'));
+    });
     $('#btn-import').addEventListener('click', () => $('#import-file').click());
     $('#import-file').addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];

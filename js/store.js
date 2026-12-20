@@ -151,6 +151,11 @@ const Store = {
     this.save();
   },
 
+  reset() {
+    localStorage.removeItem(STORAGE_KEY);
+    this.state = defaultState();
+  },
+
   exportJSON() {
     return JSON.stringify(Object.assign({ app: 'MyShifts', exportedAt: new Date().toISOString() }, this.state), null, 2);
   },
