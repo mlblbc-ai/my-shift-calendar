@@ -1,6 +1,6 @@
 /* UI for نوباتي / MyShifts */
 (function () {
-  const APP_VERSION = '1.10.0'; // keep in sync with VERSION in sw.js
+  const APP_VERSION = '1.11.0'; // keep in sync with VERSION in sw.js
   const $ = (sel) => document.querySelector(sel);
 
   const ui = {

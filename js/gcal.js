@@ -4,7 +4,7 @@
  * are ever changed or deleted. */
 const GCal = (function () {
   // OAuth 2.0 Web client ID from Google Cloud Console. Sync stays hidden while empty.
-  const CLIENT_ID = '';
+  const CLIENT_ID = '42346301165-ogc5ua63jku54u0nl9733na620ccg3b0.apps.googleusercontent.com';
   const SCOPE = 'https://www.googleapis.com/auth/calendar.app.created';
   const API = 'https://www.googleapis.com/calendar/v3';
   const STORE_KEY = 'myshifts.gcal';
