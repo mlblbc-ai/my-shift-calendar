@@ -1,5 +1,9 @@
-/* Offline support: cache the app shell, serve it cache-first, refresh in the background. */
-const CACHE = 'myshifts-v1.4.0';
+/* Offline support for نوباتي / MyShifts.
+ * The app shell is cached per version. A new version installs in the
+ * background and waits; the page shows an "update" button that tells the
+ * waiting worker to take over, then reloads. Bump VERSION on every release. */
+const VERSION = '1.5.0';
+const CACHE = 'myshifts-v' + VERSION;
 const ASSETS = [
   './',
   'index.html',
@@ -16,7 +20,14 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // Bypass the HTTP cache so a new version never caches stale files.
+  event.waitUntil(
+    caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' }))))
+  );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'skipWaiting') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -30,18 +41,10 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // Cache-first from this version's cache; fall back to the network.
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((cached) => {
-      const network = fetch(req)
-        .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || network;
-    })
+    caches.open(CACHE).then((c) =>
+      c.match(req, { ignoreSearch: true }).then((cached) => cached || fetch(req))
+    )
   );
 });

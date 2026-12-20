@@ -1,5 +1,6 @@
 /* UI for نوباتي / MyShifts */
 (function () {
+  const APP_VERSION = '1.5.0'; // keep in sync with VERSION in sw.js
   const $ = (sel) => document.querySelector(sel);
 
   const ui = {
@@ -73,6 +74,7 @@
     document.documentElement.lang = LANG;
     document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
     document.title = t('appName');
+    $('#app-version').textContent = `${t('appName')} · ${t('versionLabel')} ${APP_VERSION}`;
     document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
       el.setAttribute('aria-label', t(el.dataset.i18nAria));
@@ -546,6 +548,8 @@
       download(`myshifts-backup-${todayKey()}.json`, Store.exportJSON());
       toast(t('exportDone'));
     });
+    $('#btn-check-update').addEventListener('click', checkForUpdate);
+    $('#btn-update-now').addEventListener('click', applyUpdate);
     $('#btn-reset').addEventListener('click', async () => {
       if (!(await confirmDialog(t('resetConfirm'), t('resetYes')))) return;
       Store.reset();
@@ -577,6 +581,78 @@
     });
   }
 
+  /* ---------- updates ---------- */
+  let swReg = null;
+  let reloading = false;
+
+  function showUpdateBanner(show) {
+    $('#update-banner').hidden = !show;
+  }
+
+  function trackInstalling(worker) {
+    if (!worker) return;
+    worker.addEventListener('statechange', () => {
+      if (worker.state === 'installed' && navigator.serviceWorker.controller) showUpdateBanner(true);
+    });
+  }
+
+  function setupUpdates() {
+    if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloading) return;
+      reloading = true;
+      location.reload();
+    });
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      swReg = reg;
+      if (reg.waiting && navigator.serviceWorker.controller) showUpdateBanner(true);
+      trackInstalling(reg.installing);
+      reg.addEventListener('updatefound', () => trackInstalling(reg.installing));
+      // Check again whenever the app comes back to the foreground.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update().catch(() => {});
+      });
+    }).catch((e) => console.warn('SW registration failed', e));
+  }
+
+  function waitForInstalled(worker) {
+    return new Promise((resolve) => {
+      if (worker.state === 'installed' || worker.state === 'activated') return resolve(worker.state);
+      worker.addEventListener('statechange', () => {
+        if (worker.state === 'installed' || worker.state === 'activated' || worker.state === 'redundant') resolve(worker.state);
+      });
+    });
+  }
+
+  function applyUpdate() {
+    if (swReg && swReg.waiting) {
+      toast(t('updating'));
+      swReg.waiting.postMessage('skipWaiting'); // controllerchange then reloads the page
+    } else {
+      location.reload();
+    }
+  }
+
+  async function checkForUpdate() {
+    const btn = $('#btn-check-update');
+    if (!swReg) { location.reload(); return; }
+    btn.disabled = true;
+    btn.textContent = t('checking');
+    try {
+      if (!swReg.waiting) {
+        await swReg.update();
+        if (swReg.installing) await waitForInstalled(swReg.installing);
+      }
+      if (swReg.waiting) applyUpdate();
+      else toast(t('upToDate'));
+    } catch (e) {
+      toast(t('updateFail'));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = t('checkUpdate');
+    }
+  }
+
   function init() {
     Store.load();
     applyTheme();
@@ -587,9 +663,7 @@
     renderCalendar();
     renderPaintBar();
 
-    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-      navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW registration failed', e));
-    }
+    setupUpdates();
   }
 
   init();
