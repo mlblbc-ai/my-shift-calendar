@@ -1,6 +1,6 @@
 /* UI for نوباتي / MyShifts */
 (function () {
-  const APP_VERSION = '1.5.0'; // keep in sync with VERSION in sw.js
+  const APP_VERSION = '1.6.0'; // keep in sync with VERSION in sw.js
   const $ = (sel) => document.querySelector(sel);
 
   const ui = {
@@ -529,6 +529,7 @@
       Store.setSetting('lang', e.target.value);
       applyLanguage();
       renderTypesList();
+      refreshInstallUI();
     });
     $('#set-theme').addEventListener('change', (e) => { Store.setSetting('theme', e.target.value); applyTheme(); });
     $('#set-weekstart').addEventListener('change', (e) => Store.setSetting('weekStart', Number(e.target.value)));
@@ -579,6 +580,79 @@
       showSettings(true);
       toast(t('importDone'));
     });
+  }
+
+  /* ---------- install suggestion ---------- */
+  const INSTALL_DISMISS_KEY = 'myshifts.installDismissedAt';
+  const INSTALL_SNOOZE_DAYS = 3;
+  let installEvent = null;
+
+  function isStandalone() {
+    return window.matchMedia('(display-mode: standalone)').matches
+      || window.matchMedia('(display-mode: fullscreen)').matches
+      || window.navigator.standalone === true;
+  }
+  function isIos() {
+    return /iphone|ipad|ipod/i.test(navigator.userAgent)
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+  function installSnoozed() {
+    const at = Number(localStorage.getItem(INSTALL_DISMISS_KEY) || 0);
+    return at && Date.now() - at < INSTALL_SNOOZE_DAYS * 864e5;
+  }
+  function installHintText() {
+    if (installEvent) return t('installHint');
+    if (isIos()) return t('installHintIos');
+    return t('installHintManual');
+  }
+
+  function refreshInstallUI() {
+    const can = !isStandalone();
+    // Settings card: always offered while the app runs in the browser.
+    $('#install-card').hidden = !can;
+    $('#install-card-hint').textContent = installHintText();
+    $('#btn-install-settings').hidden = !installEvent;
+    // Banner: only when the browser can install it (or on iPhone), and not snoozed.
+    const showBanner = can && !installSnoozed() && (installEvent || isIos());
+    $('#install-banner').hidden = !showBanner;
+    document.body.classList.toggle('with-install-banner', !!showBanner);
+    $('#install-hint').textContent = installHintText();
+    $('#btn-install').hidden = !installEvent;
+  }
+
+  async function promptInstall() {
+    if (!installEvent) return;
+    const ev = installEvent;
+    installEvent = null;
+    ev.prompt();
+    try {
+      const choice = await ev.userChoice;
+      if (choice.outcome !== 'accepted') localStorage.setItem(INSTALL_DISMISS_KEY, String(Date.now()));
+    } catch (e) { /* ignore */ }
+    refreshInstallUI();
+  }
+
+  function setupInstall() {
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      installEvent = e;
+      refreshInstallUI();
+    });
+    window.addEventListener('appinstalled', () => {
+      installEvent = null;
+      $('#install-banner').hidden = true;
+      document.body.classList.remove('with-install-banner');
+      $('#install-card').hidden = true;
+      toast(t('installed'));
+    });
+    $('#btn-install').addEventListener('click', promptInstall);
+    $('#btn-install-settings').addEventListener('click', promptInstall);
+    $('#btn-install-later').addEventListener('click', () => {
+      localStorage.setItem(INSTALL_DISMISS_KEY, String(Date.now()));
+      $('#install-banner').hidden = true;
+      document.body.classList.remove('with-install-banner');
+    });
+    refreshInstallUI();
   }
 
   /* ---------- updates ---------- */
@@ -663,6 +737,7 @@
     renderCalendar();
     renderPaintBar();
 
+    setupInstall();
     setupUpdates();
   }
 

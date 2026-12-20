@@ -20,6 +20,17 @@
     <span data-i18n="updateAvailable"></span>
     <button id="btn-update-now" class="pill-btn" data-i18n="updateNow"></button>
   </div>
+  <div id="install-banner" class="install-banner" role="dialog" hidden>
+    <img src="icons/icon-192.png" alt="" class="install-icon">
+    <div class="install-text">
+      <strong data-i18n="installTitle"></strong>
+      <span id="install-hint"></span>
+    </div>
+    <div class="install-actions">
+      <button id="btn-install" class="pill-btn primary" data-i18n="installBtn"></button>
+      <button id="btn-install-later" class="link-btn" data-i18n="later"></button>
+    </div>
+  </div>
   <div id="app">
     <!-- Calendar view -->
     <section id="calendar-view" class="view">
@@ -98,6 +109,16 @@
             <input id="import-file" type="file" accept="application/json,.json" hidden>
           </div>
         </div>
+        <div id="install-card" hidden>
+          <h2 class="section-title" data-i18n="installSection"></h2>
+          <div class="card">
+            <p class="muted" id="install-card-hint"></p>
+            <div class="btn-row">
+              <button id="btn-install-settings" class="wide-btn" data-i18n="installBtn"></button>
+            </div>
+          </div>
+        </div>
+
         <h2 class="section-title" data-i18n="updatesTitle"></h2>
         <div class="card">
           <p class="muted" data-i18n="updatesHint"></p>
