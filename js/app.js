@@ -1,6 +1,6 @@
 /* UI for نوباتي / MyShifts */
 (function () {
-  const APP_VERSION = '1.13.0'; // keep in sync with VERSION in sw.js
+  const APP_VERSION = '1.14.0'; // keep in sync with VERSION in sw.js
   const $ = (sel) => document.querySelector(sel);
 
   const ui = {
@@ -152,29 +152,49 @@
         cell.appendChild(nd);
       }
 
-      const chips = document.createElement('div');
-      chips.className = 'cell-shifts';
       const dayTypes = Store.shiftsOn(key).map((id) => Store.typeById(id)).filter(Boolean);
-      if (dayTypes.length) {
-        cell.classList.add('filled');
-        if (dayTypes.length === 1) {
-          cell.style.background = dayTypes[0].color;
-        } else {
-          // Split the cell into equal horizontal bands, one per shift.
-          const step = 100 / dayTypes.length;
-          const stops = dayTypes.map((ty, i) => `${ty.color} ${i * step}% ${(i + 1) * step}%`);
-          cell.style.background = `linear-gradient(to bottom, ${stops.join(', ')})`;
-        }
-      }
-      for (const type of dayTypes) {
+      const useHalves = Store.state.settings.dayLayout === 'split'
+        && dayTypes.length && !dayTypes.some((ty) => ty.noHours);
+      const makeChip = (type) => {
         const c = document.createElement('span');
         c.className = 'shift-chip';
         c.style.background = type.color;
         c.textContent = Store.typeName(type).replace(/\//g, '/\u200b');
         c.title = Store.typeName(type);
-        chips.appendChild(c);
+        return c;
+      };
+      const fillFor = (types) => {
+        if (types.length === 1) return types[0].color;
+        const step = 100 / types.length;
+        return `linear-gradient(to bottom, ${types.map((ty, i) => `${ty.color} ${i * step}% ${(i + 1) * step}%`).join(', ')})`;
+      };
+      if (useHalves) {
+        // Fixed halves: daytime shifts on the reading side, night shifts on the other.
+        const dayPart = dayTypes.filter((ty) => !isNightType(ty));
+        const nightPart = dayTypes.filter((ty) => isNightType(ty));
+        cell.classList.add('halves');
+        if (dayPart.length) cell.classList.add('day-filled');
+        if (nightPart.length) cell.classList.add('night-filled');
+        const wrap = document.createElement('div');
+        wrap.className = 'halves-wrap';
+        for (const [part, cls] of [[dayPart, 'half-day'], [nightPart, 'half-night']]) {
+          const half = document.createElement('div');
+          half.className = `half ${cls}` + (part.length ? '' : ' empty');
+          if (part.length) half.style.background = fillFor(part);
+          part.forEach((ty) => half.appendChild(makeChip(ty)));
+          wrap.appendChild(half);
+        }
+        cell.prepend(wrap);
+      } else {
+        const chips = document.createElement('div');
+        chips.className = 'cell-shifts';
+        if (dayTypes.length) {
+          cell.classList.add('filled');
+          cell.style.background = fillFor(dayTypes);
+        }
+        dayTypes.forEach((ty) => chips.appendChild(makeChip(ty)));
+        cell.appendChild(chips);
       }
-      cell.appendChild(chips);
 
       const labelParts = [`${d} ${t('months')[month]}`];
       if (isHoliday) labelParts.push(t('officialHoliday'));
@@ -184,6 +204,7 @@
       grid.appendChild(cell);
     }
     renderStats();
+    renderLayoutButton();
   }
 
   function renderStats() {
@@ -288,6 +309,15 @@
       list.appendChild(row);
     }
     $('#type-days-dialog').showModal();
+  }
+
+  function renderLayoutButton() {
+    const split = Store.state.settings.dayLayout === 'split';
+    const btn = $('#btn-layout');
+    btn.setAttribute('aria-pressed', String(split));
+    btn.title = split ? t('layoutSplit') : t('layoutStack');
+    btn.setAttribute('aria-label', btn.title);
+    $('#layout-line').setAttribute('d', split ? 'M12 4v16' : 'M4 12h16');
   }
 
   function goMonth(delta) {
@@ -541,6 +571,13 @@
     $('#btn-paint').addEventListener('click', () => { ui.paint = !ui.paint; renderPaintBar(); });
     $('#btn-settings').addEventListener('click', () => showSettings(true));
     $('#btn-share').addEventListener('click', openShare);
+    $('#btn-layout').addEventListener('click', () => {
+      const next = Store.state.settings.dayLayout === 'split' ? 'stack' : 'split';
+      Store.setSetting('dayLayout', next);
+      renderLayoutButton();
+      renderCalendar();
+      toast(next === 'split' ? t('layoutSplit') : t('layoutStack'));
+    });
     $('#td-close').addEventListener('click', () => $('#type-days-dialog').close());
     $('#type-days-dialog').addEventListener('click', (e) => { if (e.target === $('#type-days-dialog')) $('#type-days-dialog').close(); });
     $('#share-image').addEventListener('click', () => shareMonth('image'));

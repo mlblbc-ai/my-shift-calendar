@@ -42,6 +42,7 @@ const MonthExport = (function () {
   /* opts: { year, month, state, lang, t, typeName, typeHours, rtl } */
   function renderCanvas(opts) {
     const { year, month, state, t, typeName, typeHours, rtl } = opts;
+    const splitMode = state.settings.dayLayout === 'split';
     const weekStart = Number(state.settings.weekStart);
     const first = new Date(year, month, 1);
     const offset = (first.getDay() - weekStart + 7) % 7;
@@ -132,11 +133,25 @@ const MonthExport = (function () {
       const key = `${prefix}${pad2(day)}`;
       const isHol = Object.prototype.hasOwnProperty.call(state.holidays, key);
       const types = (state.shifts[key] || []).map((id) => state.types.find((x) => x.id === id)).filter(Boolean);
+      const halves = splitMode && types.length > 0 && !types.some((ty) => ty.noHours);
 
       ctx.save();
       roundRect(ctx, x, cy, cw, ch, 16);
       ctx.clip();
       if (types.length) {
+        if (halves) {
+          // Fixed day half (reading side) and night half.
+          const halfW = cw / 2;
+          const parts = [types.filter((ty) => !isNightType(ty)), types.filter((ty) => isNightType(ty))];
+          parts.forEach((part, pi) => {
+            const hx = rtl ? x + cw - (pi + 1) * halfW : x + pi * halfW;
+            if (!part.length) { ctx.fillStyle = isHol ? C.holidayBg : C.cellBg; ctx.fillRect(hx, cy, halfW, ch); return; }
+            const band = ch / part.length;
+            part.forEach((ty, i) => { ctx.fillStyle = ty.color; ctx.fillRect(Math.floor(hx), cy + i * band, Math.ceil(halfW) + 1, Math.ceil(band)); });
+          });
+          ctx.strokeStyle = 'rgba(148,163,184,0.6)'; ctx.setLineDash([6, 5]); ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(x + cw / 2, cy); ctx.lineTo(x + cw / 2, cy + ch); ctx.stroke(); ctx.setLineDash([]);
+        } else {
         // The first band also holds the day number, so text slots line up with bands.
         const slot = (ch - 52) / types.length;
         types.forEach((ty, i) => {
@@ -145,12 +160,13 @@ const MonthExport = (function () {
           ctx.fillStyle = ty.color;
           ctx.fillRect(x, top, cw, Math.ceil(bottom - top));
         });
+        }
       } else {
         ctx.fillStyle = isHol ? C.holidayBg : C.cellBg;
         ctx.fillRect(x, cy, cw, ch);
       }
       ctx.restore();
-      if (!types.length) {
+      if (!types.length || halves) {
         roundRect(ctx, x + 0.5, cy + 0.5, cw - 1, ch - 1, 16);
         ctx.strokeStyle = C.border; ctx.lineWidth = 1.5; ctx.stroke();
       }
@@ -160,18 +176,20 @@ const MonthExport = (function () {
       ctx.textAlign = startAlign;
       ctx.textBaseline = 'top';
       ctx.font = `800 32px ${FONT}`;
-      if (isHol && types.length) {
+      const numOnColor = halves ? types.some((ty) => !isNightType(ty)) : types.length > 0;
+      if (isHol && numOnColor) {
         const tw = ctx.measureText(String(day)).width;
         ctx.fillStyle = '#ffffff';
         roundRect(ctx, rtl ? numX - tw - 8 : numX - 8, cy + 8, tw + 16, 40, 20);
         ctx.fill();
       }
-      ctx.fillStyle = isHol ? C.holiday : (types.length ? '#ffffff' : C.text);
+      ctx.fillStyle = isHol ? C.holiday : (numOnColor ? '#ffffff' : C.text);
       ctx.fillText(String(day), numX, cy + 12);
       if (isHol) {
         ctx.textAlign = endAlign;
         ctx.font = `700 26px ${FONT}`;
-        ctx.fillStyle = types.length ? '#ffffff' : C.holiday;
+        const markOnColor = halves ? types.some((ty) => isNightType(ty)) : types.length > 0;
+        ctx.fillStyle = markOnColor ? '#ffffff' : C.holiday;
         ctx.fillText('★', rtl ? x + 12 : x + cw - 12, cy + 12);
       }
 
@@ -181,7 +199,23 @@ const MonthExport = (function () {
         const slot = (ch - 52) / types.length;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        types.forEach((ty, i) => {
+        if (halves) {
+          const halfW = cw / 2;
+          [types.filter((ty) => !isNightType(ty)), types.filter((ty) => isNightType(ty))].forEach((part, pi) => {
+            const cx = rtl ? x + cw - (pi + 0.5) * halfW : x + (pi + 0.5) * halfW;
+            const slotH = (ch - 52) / Math.max(part.length, 1);
+            part.forEach((ty, i) => {
+              const fit = fitLines(ctx, typeName(ty), halfW - 8, 20, 700, 12);
+              ctx.font = `700 ${fit.size}px ${FONT}`;
+              ctx.fillStyle = '#ffffff';
+              ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
+              const lh = fit.size * 1.15;
+              const cyText = top + slotH * i + slotH / 2 - ((fit.lines.length - 1) * lh) / 2;
+              fit.lines.forEach((line, li) => ctx.fillText(line, cx, cyText + li * lh));
+              ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+            });
+          });
+        } else types.forEach((ty, i) => {
           const fit = fitLines(ctx, typeName(ty), cw - 12, 24, 700, 15);
           ctx.font = `700 ${fit.size}px ${FONT}`;
           ctx.fillStyle = '#ffffff';

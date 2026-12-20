@@ -415,3 +415,19 @@ body.with-install-banner #app { padding-bottom: calc(120px + env(safe-area-inset
   .pill-btn { padding: 4px 9px; font-size: 0.82rem; }
   .topbar-actions { gap: 0; }
 }
+
+/* Split view: every day has a fixed day half (reading side) and night half */
+.cell.halves { padding: 0; }
+.cell.halves > .num, .cell.halves > .holiday-mark, .cell.halves > .note-dot { position: absolute; z-index: 1; }
+.cell.halves > .num { top: 4px; inset-inline-start: 5px; }
+.halves-wrap { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; }
+.half { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 22px 1px 4px; min-width: 0; }
+.half.empty { background: transparent; }
+.half-night { border-inline-start: 1px dashed var(--border); }
+.cell.night-filled .half-night, .cell.day-filled .half-night { border-inline-start-color: rgba(255,255,255,0.5); }
+.half .shift-chip { background: transparent !important; color: #fff; font-size: 0.5rem; letter-spacing: -0.2px; padding: 0; overflow: visible; text-shadow: 0 1px 2px rgba(0,0,0,0.4); word-break: normal; }
+.cell.halves.day-filled > .num { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.35); }
+.cell.halves.night-filled > .holiday-mark, .cell.halves.night-filled > .note-dot { color: #fff; background-color: transparent; }
+.cell.halves.night-filled > .note-dot { background: #fff; }
+.cell.halves.holiday.day-filled > .num { color: var(--holiday); background: #fff; text-shadow: none; border-radius: 999px; padding: 0 5px; }
+.cell.halves.today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--today-ring); }

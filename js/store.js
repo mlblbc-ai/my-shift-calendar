@@ -15,7 +15,7 @@ function defaultTypes() {
 function defaultState() {
   return {
     version: 1,
-    settings: { lang: 'ar', theme: 'light', weekStart: 6 }, // 6 = Saturday (JS getDay)
+    settings: { lang: 'ar', theme: 'light', weekStart: 6, dayLayout: 'stack' }, // dayLayout: 'stack' | 'split' // 6 = Saturday (JS getDay)
     types: defaultTypes(),
     shifts: {},   // 'YYYY-MM-DD' -> [typeId, ...]
     holidays: {}, // 'YYYY-MM-DD' -> name ('' allowed)
@@ -185,4 +185,10 @@ function isOvernight(type) {
 
 function newTypeId() {
   return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+/* Night shifts go in the night half of a split day: overnight, or starting from 5 PM. */
+function isNightType(type) {
+  if (type.noHours || !type.start) return false;
+  return isOvernight(type) || type.start >= '17:00';
 }
