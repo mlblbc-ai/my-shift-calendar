@@ -382,3 +382,9 @@ body.with-install-banner #app { padding-bottom: calc(120px + env(safe-area-inset
 @media (prefers-reduced-motion: reduce) {
   .spinner, .progress.indeterminate .progress-bar { animation-duration: 2.5s; }
 }
+
+/* Google Drive backup */
+.drive-box { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 12px; }
+.drive-head { display: flex; align-items: center; gap: 8px; }
+.drive-logo { width: 22px; height: 20px; }
+.drive-box p { margin: 4px 0 12px; line-height: 1.6; }

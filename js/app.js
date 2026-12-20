@@ -1,6 +1,6 @@
 /* UI for نوباتي / MyShifts */
 (function () {
-  const APP_VERSION = '1.8.0'; // keep in sync with VERSION in sw.js
+  const APP_VERSION = '1.9.0'; // keep in sync with VERSION in sw.js
   const $ = (sel) => document.querySelector(sel);
 
   const ui = {
@@ -551,6 +551,17 @@
     $('#btn-export').addEventListener('click', () => {
       download(`myshifts-backup-${todayKey()}.json`, Store.exportJSON());
       toast(t('exportDone'));
+    });
+    $('#btn-drive-save').addEventListener('click', async () => {
+      // Shared as .txt because Android's share sheet does not accept .json files.
+      const blob = new Blob([Store.exportJSON()], { type: 'text/plain' });
+      toast(t('driveSaveTip'));
+      const result = await MonthExport.shareOrDownload(blob, `nawbaty-backup-${todayKey()}.txt`, `${t('appName')} · ${t('backup')}`);
+      if (result === 'downloaded') toast(t('savedFile'));
+    });
+    $('#btn-drive-restore').addEventListener('click', () => {
+      toast(t('driveRestoreTip'));
+      $('#import-file').click();
     });
     $('#btn-check-update').addEventListener('click', checkForUpdate);
     $('#btn-update-now').addEventListener('click', () => applyUpdate());
