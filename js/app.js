@@ -1,6 +1,6 @@
 /* UI for نوباتي / MyShifts */
 (function () {
-  const APP_VERSION = '1.7.0'; // keep in sync with VERSION in sw.js
+  const APP_VERSION = '1.8.0'; // keep in sync with VERSION in sw.js
   const $ = (sel) => document.querySelector(sel);
 
   const ui = {
@@ -553,7 +553,8 @@
       toast(t('exportDone'));
     });
     $('#btn-check-update').addEventListener('click', checkForUpdate);
-    $('#btn-update-now').addEventListener('click', applyUpdate);
+    $('#btn-update-now').addEventListener('click', () => applyUpdate());
+    $('#upd-close').addEventListener('click', () => $('#update-dialog').close());
     $('#btn-reset').addEventListener('click', async () => {
       if (!(await confirmDialog(t('resetConfirm'), t('resetYes')))) return;
       Store.reset();
@@ -736,9 +737,40 @@
     });
   }
 
-  function applyUpdate() {
+  const UPDATED_FROM_KEY = 'myshifts.updatedFrom';
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  /* phase: 'checking' | 'downloading' | 'installing' | 'uptodate' | 'updated' | 'error' */
+  function setUpdateUI(phase, version) {
+    const dlg = $('#update-dialog');
+    const busy = ['checking', 'downloading', 'installing'].includes(phase);
+    $('#upd-spinner').hidden = !busy;
+    $('#upd-ok').hidden = !(phase === 'uptodate' || phase === 'updated');
+    $('#upd-err').hidden = phase !== 'error';
+    $('#upd-actions').hidden = busy;
+    const prog = $('#upd-progress');
+    prog.hidden = !busy;
+    prog.classList.toggle('indeterminate', phase === 'checking');
+    $('#upd-bar').style.width = phase === 'downloading' ? '60%' : phase === 'installing' ? '100%' : '';
+    const texts = {
+      checking: [t('checking'), t('checkingText')],
+      downloading: [t('downloading'), t('downloadingText')],
+      installing: [t('installing'), t('installingText')],
+      uptodate: [t('upToDateTitle'), t('upToDateText', APP_VERSION)],
+      updated: [t('updatedTitle'), t('updatedText', version || APP_VERSION)],
+      error: [t('updateFailTitle'), t('updateFail')],
+    };
+    $('#upd-title').textContent = texts[phase][0];
+    $('#upd-text').textContent = texts[phase][1];
+    if (!dlg.open) dlg.showModal();
+  }
+
+  async function applyUpdate() {
+    showUpdateBanner(false);
+    setUpdateUI('installing');
+    localStorage.setItem(UPDATED_FROM_KEY, APP_VERSION);
+    await sleep(900); // let the progress bar finish so the step is visible
     if (swReg && swReg.waiting) {
-      toast(t('updating'));
       swReg.waiting.postMessage('skipWaiting'); // controllerchange then reloads the page
     } else {
       location.reload();
@@ -747,22 +779,41 @@
 
   async function checkForUpdate() {
     const btn = $('#btn-check-update');
-    if (!swReg) { location.reload(); return; }
     btn.disabled = true;
-    btn.textContent = t('checking');
+    const started = Date.now();
+    setUpdateUI('checking');
     try {
+      if (!swReg) throw new Error('no service worker');
       if (!swReg.waiting) {
         await swReg.update();
-        if (swReg.installing) await waitForInstalled(swReg.installing);
+        if (swReg.installing) {
+          setUpdateUI('downloading');
+          await waitForInstalled(swReg.installing);
+        }
       }
-      if (swReg.waiting) applyUpdate();
-      else toast(t('upToDate'));
+      // Keep the loading state on screen long enough to read.
+      const wait = 1400 - (Date.now() - started);
+      if (wait > 0) await sleep(wait);
+      if (swReg.waiting) {
+        await applyUpdate();
+        return;
+      }
+      setUpdateUI('uptodate');
     } catch (e) {
-      toast(t('updateFail'));
+      const wait = 1000 - (Date.now() - started);
+      if (wait > 0) await sleep(wait);
+      setUpdateUI('error');
     } finally {
       btn.disabled = false;
-      btn.textContent = t('checkUpdate');
     }
+  }
+
+  /* After an update-triggered reload, confirm the new version clearly. */
+  function announceUpdateResult() {
+    const from = localStorage.getItem(UPDATED_FROM_KEY);
+    if (!from) return;
+    localStorage.removeItem(UPDATED_FROM_KEY);
+    if (from !== APP_VERSION) setUpdateUI('updated', APP_VERSION);
   }
 
   function init() {
@@ -777,6 +828,7 @@
 
     setupInstall();
     setupUpdates();
+    announceUpdateResult();
   }
 
   init();

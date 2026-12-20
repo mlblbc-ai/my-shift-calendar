@@ -215,6 +215,27 @@
     </form>
   </dialog>
 
+  <!-- Update progress / result -->
+  <dialog id="update-dialog" class="sheet small update-dialog">
+    <div class="sheet-body center">
+      <div class="update-visual">
+        <div class="spinner" id="upd-spinner"></div>
+        <div class="upd-result upd-ok" id="upd-ok" hidden>
+          <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>
+        </div>
+        <div class="upd-result upd-err" id="upd-err" hidden>
+          <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M26 14v16M26 37v1"/></svg>
+        </div>
+      </div>
+      <h2 class="sheet-title" id="upd-title"></h2>
+      <p class="muted" id="upd-text"></p>
+      <div class="progress" id="upd-progress"><div class="progress-bar" id="upd-bar"></div></div>
+      <div class="btn-row" id="upd-actions" hidden>
+        <button type="button" id="upd-close" class="wide-btn" data-i18n="ok"></button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Confirm -->
   <dialog id="confirm-dialog" class="sheet small">
     <form method="dialog" class="sheet-body">
