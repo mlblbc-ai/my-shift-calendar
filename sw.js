@@ -2,7 +2,7 @@
  * The app shell is cached per version. A new version installs in the
  * background and waits; the page shows an "update" button that tells the
  * waiting worker to take over, then reloads. Bump VERSION on every release. */
-const VERSION = '1.11.0';
+const VERSION = '1.12.0';
 const CACHE = 'myshifts-v' + VERSION;
 const ASSETS = [
   './',
@@ -11,7 +11,6 @@ const ASSETS = [
   'js/i18n.js',
   'js/store.js',
   'js/share.js',
-  'js/gcal.js',
   'js/app.js',
   'manifest.webmanifest',
   'icons/icon.svg',
