@@ -47,6 +47,9 @@
           <button id="btn-paint" class="icon-btn" data-i18n-aria="paintMode" aria-pressed="false">
             <svg viewBox="0 0 24 24"><path d="M4 20c2 0 4-1 4-3a2 2 0 0 0-4 0c0 1-1 2-2 2 1 1 1 1 2 1z"/><path d="M9.5 14.5L20 4l0 0a1.4 1.4 0 0 0-2-2L7.5 12.5"/></svg>
           </button>
+          <button id="btn-share" class="icon-btn" data-i18n-aria="share">
+            <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+          </button>
           <button id="btn-settings" class="icon-btn" data-i18n-aria="settings">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
           </button>
@@ -191,6 +194,27 @@
     </form>
   </dialog>
 
+  <!-- Share -->
+  <dialog id="share-dialog" class="sheet">
+    <form method="dialog" class="sheet-body">
+      <h2 id="share-title" class="sheet-title"></h2>
+      <p class="muted" data-i18n="shareHint"></p>
+      <div class="share-options">
+        <button type="button" id="share-image" class="share-option">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
+          <span data-i18n="shareImage"></span>
+        </button>
+        <button type="button" id="share-pdf" class="share-option">
+          <svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+          <span data-i18n="sharePdf"></span>
+        </button>
+      </div>
+      <div class="btn-row">
+        <button value="cancel" class="wide-btn secondary" data-i18n="cancel"></button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Confirm -->
   <dialog id="confirm-dialog" class="sheet small">
     <form method="dialog" class="sheet-body">
@@ -206,6 +230,7 @@
 
   <script src="js/i18n.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/share.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

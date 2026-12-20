@@ -1,6 +1,6 @@
 /* UI for نوباتي / MyShifts */
 (function () {
-  const APP_VERSION = '1.6.0'; // keep in sync with VERSION in sw.js
+  const APP_VERSION = '1.7.0'; // keep in sync with VERSION in sw.js
   const $ = (sel) => document.querySelector(sel);
 
   const ui = {
@@ -499,6 +499,9 @@
     $('#btn-today').addEventListener('click', goToday);
     $('#btn-paint').addEventListener('click', () => { ui.paint = !ui.paint; renderPaintBar(); });
     $('#btn-settings').addEventListener('click', () => showSettings(true));
+    $('#btn-share').addEventListener('click', openShare);
+    $('#share-image').addEventListener('click', () => shareMonth('image'));
+    $('#share-pdf').addEventListener('click', () => shareMonth('pdf'));
     $('#btn-back').addEventListener('click', () => showSettings(false));
 
     $('#grid').addEventListener('click', (e) => {
@@ -580,6 +583,41 @@
       showSettings(true);
       toast(t('importDone'));
     });
+  }
+
+  /* ---------- share month ---------- */
+  function openShare() {
+    $('#share-title').textContent = t('shareTitle', `${t('months')[ui.month]} ${ui.year}`);
+    $('#share-dialog').showModal();
+  }
+
+  async function shareMonth(kind) {
+    const btns = [$('#share-image'), $('#share-pdf')];
+    btns.forEach((b) => { b.disabled = true; });
+    try {
+      const canvas = MonthExport.renderCanvas({
+        year: ui.year,
+        month: ui.month,
+        state: Store.state,
+        t,
+        typeName: (ty) => Store.typeName(ty),
+        typeHours,
+        rtl: LANG === 'ar',
+      });
+      const base = `${LANG === 'ar' ? 'nawbaty' : 'myshifts'}-${ui.year}-${pad(ui.month + 1)}`;
+      const blob = kind === 'pdf'
+        ? await MonthExport.canvasToPdf(canvas)
+        : await MonthExport.canvasToBlob(canvas, 'image/png');
+      const filename = `${base}.${kind === 'pdf' ? 'pdf' : 'png'}`;
+      const result = await MonthExport.shareOrDownload(blob, filename, `${t('appName')} · ${t('months')[ui.month]} ${ui.year}`);
+      $('#share-dialog').close();
+      if (result === 'downloaded') toast(t('savedFile'));
+    } catch (e) {
+      console.warn(e);
+      toast(t('shareFail'));
+    } finally {
+      btns.forEach((b) => { b.disabled = false; });
+    }
   }
 
   /* ---------- install suggestion ---------- */

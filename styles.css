@@ -346,3 +346,14 @@ dialog::backdrop { background: rgba(2, 6, 23, 0.5); }
 .install-actions { display: flex; align-items: center; gap: 4px; margin-inline-start: auto; }
 .pill-btn.primary { background: var(--accent); color: var(--accent-text); border: none; }
 body.with-install-banner #app { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+
+/* Share sheet */
+.share-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 4px; }
+.share-option {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 18px 10px; border-radius: 16px;
+  border: 1px solid var(--border); background: var(--surface-2);
+  font-weight: 700; cursor: pointer;
+}
+.share-option svg { width: 34px; height: 34px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.share-option:disabled { opacity: 0.5; }
