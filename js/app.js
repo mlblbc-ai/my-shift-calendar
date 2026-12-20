@@ -152,9 +152,19 @@
 
       const chips = document.createElement('div');
       chips.className = 'cell-shifts';
-      for (const id of Store.shiftsOn(key)) {
-        const type = Store.typeById(id);
-        if (!type) continue;
+      const dayTypes = Store.shiftsOn(key).map((id) => Store.typeById(id)).filter(Boolean);
+      if (dayTypes.length) {
+        cell.classList.add('filled');
+        if (dayTypes.length === 1) {
+          cell.style.background = dayTypes[0].color;
+        } else {
+          // Split the cell into equal horizontal bands, one per shift.
+          const step = 100 / dayTypes.length;
+          const stops = dayTypes.map((ty, i) => `${ty.color} ${i * step}% ${(i + 1) * step}%`);
+          cell.style.background = `linear-gradient(to bottom, ${stops.join(', ')})`;
+        }
+      }
+      for (const type of dayTypes) {
         const c = document.createElement('span');
         c.className = 'shift-chip';
         c.style.background = type.color;

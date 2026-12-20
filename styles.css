@@ -184,6 +184,20 @@ button, input, select, textarea { font: inherit; color: inherit; }
   text-shadow: 0 1px 1px rgba(0,0,0,0.25);
 }
 
+/* Day filled with its shift color(s) */
+.cell.filled { border-color: transparent; color: #fff; }
+.cell.filled .num { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.35); }
+.cell.filled .cell-shifts { flex: 1; justify-content: space-around; margin-top: 0; }
+.cell.filled .shift-chip { background: transparent !important; font-size: 0.62rem; word-break: normal; padding: 0; text-shadow: 0 1px 2px rgba(0,0,0,0.4); }
+.cell.filled.today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--today-ring); }
+.cell.filled.today .num { color: #fff; }
+.cell.filled .note-dot { background: #fff; }
+.cell.filled.holiday .num {
+  color: var(--holiday); background: #fff; text-shadow: none;
+  border-radius: 999px; padding: 0 5px; align-self: flex-start;
+}
+.cell.filled .holiday-mark { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.4); }
+
 /* Stats */
 .stats { margin-top: 16px; }
 .section-title { font-size: 1rem; margin: 18px 4px 8px; }
