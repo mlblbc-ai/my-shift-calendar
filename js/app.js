@@ -1,6 +1,6 @@
 /* UI for نوباتي / MyShifts */
 (function () {
-  const APP_VERSION = '1.12.0'; // keep in sync with VERSION in sw.js
+  const APP_VERSION = '1.13.0'; // keep in sync with VERSION in sw.js
   const $ = (sel) => document.querySelector(sel);
 
   const ui = {
@@ -240,13 +240,54 @@
     for (const type of Store.state.types) {
       const n = perType.get(type.id);
       if (!n) continue;
-      const item = document.createElement('span');
+      const item = document.createElement('button');
+      item.type = 'button';
       item.className = 'legend-item';
       const sw = document.createElement('span'); sw.className = 'swatch'; sw.style.background = type.color;
-      item.append(sw, document.createTextNode(`${Store.typeName(type)} × ${n}`));
+      const chev = document.createElement('span'); chev.className = 'legend-chev'; chev.textContent = '›';
+      item.append(sw, document.createTextNode(`${Store.typeName(type)} × ${n}`), chev);
+      item.addEventListener('click', () => openTypeDays(type));
       legend.appendChild(item);
     }
     el.appendChild(legend);
+  }
+
+  /* List the days of the shown month that have a given shift type. */
+  function openTypeDays(type) {
+    const { year, month } = ui;
+    const prefix = `${year}-${pad(month + 1)}-`;
+    const dates = Object.keys(Store.state.shifts)
+      .filter((d) => d.startsWith(prefix) && Store.state.shifts[d].includes(type.id))
+      .sort();
+    $('#td-title').textContent = `${Store.typeName(type)} · ${t('months')[month]} ${year}`;
+    $('#td-swatch').style.background = type.color;
+    const hours = type.noHours ? 0 : typeHours(type) * dates.length;
+    $('#td-summary').textContent = type.noHours
+      ? t('typeDaysCount', dates.length)
+      : `${t('typeDaysCount', dates.length)} · ${t('hoursLabel', hours)}`;
+    const list = $('#td-list');
+    list.innerHTML = '';
+    for (const key of dates) {
+      const d = parseKey(key);
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'td-row';
+      const isHoliday = Object.prototype.hasOwnProperty.call(Store.state.holidays, key);
+      const main = document.createElement('span');
+      main.className = 'td-date' + (isHoliday ? ' holiday-text' : '');
+      main.textContent = `${t('days')[d.getDay()]} ${d.getDate()} ${t('months')[d.getMonth()]}${isHoliday ? ' ★' : ''}`;
+      const sub = document.createElement('span');
+      sub.className = 'muted small';
+      const parts = [];
+      if (!type.noHours) parts.push(`${fmtTime(type.start)} – ${fmtTime(type.end)}`);
+      if (isHoliday) parts.push(Store.state.holidays[key] || t('officialHoliday'));
+      if (Store.state.notes[key]) parts.push(Store.state.notes[key]);
+      sub.textContent = parts.join(' · ');
+      row.append(main, sub);
+      row.addEventListener('click', () => { $('#type-days-dialog').close(); openDay(key); });
+      list.appendChild(row);
+    }
+    $('#type-days-dialog').showModal();
   }
 
   function goMonth(delta) {
@@ -500,6 +541,8 @@
     $('#btn-paint').addEventListener('click', () => { ui.paint = !ui.paint; renderPaintBar(); });
     $('#btn-settings').addEventListener('click', () => showSettings(true));
     $('#btn-share').addEventListener('click', openShare);
+    $('#td-close').addEventListener('click', () => $('#type-days-dialog').close());
+    $('#type-days-dialog').addEventListener('click', (e) => { if (e.target === $('#type-days-dialog')) $('#type-days-dialog').close(); });
     $('#share-image').addEventListener('click', () => shareMonth('image'));
     $('#share-pdf').addEventListener('click', () => shareMonth('pdf'));
     $('#btn-back').addEventListener('click', () => showSettings(false));
