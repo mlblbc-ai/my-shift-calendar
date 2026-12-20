@@ -15,7 +15,7 @@ function defaultTypes() {
 function defaultState() {
   return {
     version: 1,
-    settings: { lang: 'auto', theme: 'auto', weekStart: 6 }, // 6 = Saturday (JS getDay)
+    settings: { lang: 'ar', theme: 'light', weekStart: 6 }, // 6 = Saturday (JS getDay)
     types: defaultTypes(),
     shifts: {},   // 'YYYY-MM-DD' -> [typeId, ...]
     holidays: {}, // 'YYYY-MM-DD' -> name ('' allowed)
