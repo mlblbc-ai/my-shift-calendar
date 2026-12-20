@@ -1,6 +1,6 @@
 /* UI for نوباتي / MyShifts */
 (function () {
-  const APP_VERSION = '1.9.0'; // keep in sync with VERSION in sw.js
+  const APP_VERSION = '1.10.0'; // keep in sync with VERSION in sw.js
   const $ = (sel) => document.querySelector(sel);
 
   const ui = {
@@ -358,6 +358,7 @@
       $('#set-theme').value = Store.state.settings.theme;
       $('#set-weekstart').value = String(Store.state.settings.weekStart);
       renderTypesList();
+      renderGcal();
       window.scrollTo(0, 0);
     } else {
       renderCalendar();
@@ -533,6 +534,7 @@
       applyLanguage();
       renderTypesList();
       refreshInstallUI();
+      renderGcal();
     });
     $('#set-theme').addEventListener('change', (e) => { Store.setSetting('theme', e.target.value); applyTheme(); });
     $('#set-weekstart').addEventListener('change', (e) => Store.setSetting('weekStart', Number(e.target.value)));
@@ -562,6 +564,12 @@
     $('#btn-drive-restore').addEventListener('click', () => {
       toast(t('driveRestoreTip'));
       $('#import-file').click();
+    });
+    $('#btn-gcal-sync').addEventListener('click', syncGcal);
+    $('#btn-gcal-disconnect').addEventListener('click', async () => {
+      if (!(await confirmDialog(t('gcalDisconnectConfirm'), t('confirm')))) return;
+      GCal.disconnect();
+      renderGcal();
     });
     $('#btn-check-update').addEventListener('click', checkForUpdate);
     $('#btn-update-now').addEventListener('click', () => applyUpdate());
@@ -751,29 +759,68 @@
   const UPDATED_FROM_KEY = 'myshifts.updatedFrom';
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  /* phase: 'checking' | 'downloading' | 'installing' | 'uptodate' | 'updated' | 'error' */
-  function setUpdateUI(phase, version) {
+  /* Shared progress/result dialog. kind: 'busy' | 'ok' | 'error'; percent: null = indeterminate. */
+  function showStatusDialog(kind, title, text, percent) {
     const dlg = $('#update-dialog');
-    const busy = ['checking', 'downloading', 'installing'].includes(phase);
+    const busy = kind === 'busy';
     $('#upd-spinner').hidden = !busy;
-    $('#upd-ok').hidden = !(phase === 'uptodate' || phase === 'updated');
-    $('#upd-err').hidden = phase !== 'error';
+    $('#upd-ok').hidden = kind !== 'ok';
+    $('#upd-err').hidden = kind !== 'error';
     $('#upd-actions').hidden = busy;
     const prog = $('#upd-progress');
     prog.hidden = !busy;
-    prog.classList.toggle('indeterminate', phase === 'checking');
-    $('#upd-bar').style.width = phase === 'downloading' ? '60%' : phase === 'installing' ? '100%' : '';
-    const texts = {
-      checking: [t('checking'), t('checkingText')],
-      downloading: [t('downloading'), t('downloadingText')],
-      installing: [t('installing'), t('installingText')],
-      uptodate: [t('upToDateTitle'), t('upToDateText', APP_VERSION)],
-      updated: [t('updatedTitle'), t('updatedText', version || APP_VERSION)],
-      error: [t('updateFailTitle'), t('updateFail')],
-    };
-    $('#upd-title').textContent = texts[phase][0];
-    $('#upd-text').textContent = texts[phase][1];
+    prog.classList.toggle('indeterminate', busy && percent == null);
+    $('#upd-bar').style.width = busy && percent != null ? `${percent}%` : '';
+    $('#upd-title').textContent = title;
+    $('#upd-text').textContent = text;
     if (!dlg.open) dlg.showModal();
+  }
+
+  /* phase: 'checking' | 'downloading' | 'installing' | 'uptodate' | 'updated' | 'error' */
+  function setUpdateUI(phase, version) {
+    const map = {
+      checking: ['busy', t('checking'), t('checkingText'), null],
+      downloading: ['busy', t('downloading'), t('downloadingText'), 60],
+      installing: ['busy', t('installing'), t('installingText'), 100],
+      uptodate: ['ok', t('upToDateTitle'), t('upToDateText', APP_VERSION)],
+      updated: ['ok', t('updatedTitle'), t('updatedText', version || APP_VERSION)],
+      error: ['error', t('updateFailTitle'), t('updateFail')],
+    };
+    const [kind, title, text, pct] = map[phase];
+    showStatusDialog(kind, title, text, pct);
+  }
+
+  /* ---------- Google Calendar ---------- */
+  function renderGcal() {
+    $('#gcal-section').hidden = !GCal.enabled();
+    if (!GCal.enabled()) return;
+    const meta = GCal.meta();
+    $('#gcal-status').textContent = meta.lastSync
+      ? t('gcalLast', new Date(meta.lastSync).toLocaleString(LANG === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }))
+      : t('gcalNever');
+    $('#btn-gcal-disconnect').hidden = !meta.calendarId;
+  }
+
+  async function syncGcal() {
+    const btn = $('#btn-gcal-sync');
+    btn.disabled = true;
+    showStatusDialog('busy', t('gcalSigning'), t('gcalSigningText'), null);
+    try {
+      const res = await GCal.sync({
+        state: Store.state,
+        typeName: (ty) => Store.typeName(ty),
+        holidayLabel: t('officialHoliday'),
+        calendarTitle: t('calendarTitle'),
+        onProgress: (d, n) => showStatusDialog('busy', t('gcalSyncing'), t('gcalSyncingText', d, n), n ? Math.round((d / n) * 100) : null),
+      });
+      showStatusDialog('ok', t('gcalDoneTitle'), t('gcalDoneText', res.added, res.updated, res.removed));
+    } catch (e) {
+      console.warn('Google Calendar sync failed', e);
+      showStatusDialog('error', t('gcalFailTitle'), t('gcalFailText'));
+    } finally {
+      btn.disabled = false;
+      renderGcal();
+    }
   }
 
   async function applyUpdate() {
