@@ -140,17 +140,17 @@ const MonthExport = (function () {
       ctx.clip();
       if (types.length) {
         if (halves) {
-          // Fixed day half (reading side) and night half.
-          const halfW = cw / 2;
+          // Fixed day half (top) and night half (bottom).
+          const halfH = ch / 2;
           const parts = [types.filter((ty) => !isNightType(ty)), types.filter((ty) => isNightType(ty))];
           parts.forEach((part, pi) => {
-            const hx = rtl ? x + cw - (pi + 1) * halfW : x + pi * halfW;
-            if (!part.length) { ctx.fillStyle = isHol ? C.holidayBg : C.cellBg; ctx.fillRect(hx, cy, halfW, ch); return; }
-            const band = ch / part.length;
-            part.forEach((ty, i) => { ctx.fillStyle = ty.color; ctx.fillRect(Math.floor(hx), cy + i * band, Math.ceil(halfW) + 1, Math.ceil(band)); });
+            const hy = cy + pi * halfH;
+            if (!part.length) { ctx.fillStyle = isHol ? C.holidayBg : C.cellBg; ctx.fillRect(x, hy, cw, halfH); return; }
+            const colW = cw / part.length;
+            part.forEach((ty, i) => { ctx.fillStyle = ty.color; ctx.fillRect(Math.floor(x + i * colW), hy, Math.ceil(colW) + 1, Math.ceil(halfH)); });
           });
-          ctx.strokeStyle = 'rgba(148,163,184,0.6)'; ctx.setLineDash([6, 5]); ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.moveTo(x + cw / 2, cy); ctx.lineTo(x + cw / 2, cy + ch); ctx.stroke(); ctx.setLineDash([]);
+          ctx.strokeStyle = 'rgba(148,163,184,0.7)'; ctx.setLineDash([6, 5]); ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(x, cy + halfH); ctx.lineTo(x + cw, cy + halfH); ctx.stroke(); ctx.setLineDash([]);
         } else {
         // The first band also holds the day number, so text slots line up with bands.
         const slot = (ch - 52) / types.length;
@@ -188,7 +188,7 @@ const MonthExport = (function () {
       if (isHol) {
         ctx.textAlign = endAlign;
         ctx.font = `700 26px ${FONT}`;
-        const markOnColor = halves ? types.some((ty) => isNightType(ty)) : types.length > 0;
+        const markOnColor = halves ? types.some((ty) => !isNightType(ty)) : types.length > 0;
         ctx.fillStyle = markOnColor ? '#ffffff' : C.holiday;
         ctx.fillText('★', rtl ? x + 12 : x + cw - 12, cy + 12);
       }
@@ -200,20 +200,18 @@ const MonthExport = (function () {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         if (halves) {
-          const halfW = cw / 2;
+          const halfH = ch / 2;
           [types.filter((ty) => !isNightType(ty)), types.filter((ty) => isNightType(ty))].forEach((part, pi) => {
-            const cx = rtl ? x + cw - (pi + 0.5) * halfW : x + (pi + 0.5) * halfW;
-            const slotH = (ch - 52) / Math.max(part.length, 1);
-            part.forEach((ty, i) => {
-              const fit = fitLines(ctx, typeName(ty), halfW - 8, 20, 700, 12);
-              ctx.font = `700 ${fit.size}px ${FONT}`;
-              ctx.fillStyle = '#ffffff';
-              ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
-              const lh = fit.size * 1.15;
-              const cyText = top + slotH * i + slotH / 2 - ((fit.lines.length - 1) * lh) / 2;
-              fit.lines.forEach((line, li) => ctx.fillText(line, cx, cyText + li * lh));
-              ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-            });
+            if (!part.length) return;
+            // Day half: names under the day number; night half: centered.
+            const midY = pi === 0 ? cy + 46 + (halfH - 46) / 2 + 2 : cy + halfH * 1.5;
+            const label = part.map((ty) => typeName(ty)).join(' + ');
+            const fit = fitLines(ctx, label, cw - 12, 20, 700, 12);
+            ctx.font = `700 ${fit.size}px ${FONT}`;
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
+            ctx.fillText(fit.lines[0], x + cw / 2, midY);
+            ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
           });
         } else types.forEach((ty, i) => {
           const fit = fitLines(ctx, typeName(ty), cw - 12, 24, 700, 15);

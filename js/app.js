@@ -1,6 +1,6 @@
 /* UI for نوباتي / MyShifts */
 (function () {
-  const APP_VERSION = '1.14.0'; // keep in sync with VERSION in sw.js
+  const APP_VERSION = '1.15.0'; // keep in sync with VERSION in sw.js
   const $ = (sel) => document.querySelector(sel);
 
   const ui = {
@@ -169,7 +169,7 @@
         return `linear-gradient(to bottom, ${types.map((ty, i) => `${ty.color} ${i * step}% ${(i + 1) * step}%`).join(', ')})`;
       };
       if (useHalves) {
-        // Fixed halves: daytime shifts on the reading side, night shifts on the other.
+        // Fixed halves: daytime shifts on top, night shifts at the bottom.
         const dayPart = dayTypes.filter((ty) => !isNightType(ty));
         const nightPart = dayTypes.filter((ty) => isNightType(ty));
         cell.classList.add('halves');
@@ -317,7 +317,7 @@
     btn.setAttribute('aria-pressed', String(split));
     btn.title = split ? t('layoutSplit') : t('layoutStack');
     btn.setAttribute('aria-label', btn.title);
-    $('#layout-line').setAttribute('d', split ? 'M12 4v16' : 'M4 12h16');
+    $('#layout-line').setAttribute('d', split ? 'M4 12h16' : 'M8 9h8M8 15h8');
   }
 
   function goMonth(delta) {
