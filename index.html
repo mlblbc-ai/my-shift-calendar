@@ -34,16 +34,10 @@
   <div id="app">
     <!-- Calendar view -->
     <section id="calendar-view" class="view">
-      <header class="topbar">
-        <button id="btn-prev" class="icon-btn" data-i18n-aria="prevMonth">
-          <svg viewBox="0 0 24 24" class="chev chev-prev"><path d="M15 6l-6 6 6 6"/></svg>
-        </button>
-        <h1 id="month-title" class="month-title"></h1>
-        <button id="btn-next" class="icon-btn" data-i18n-aria="nextMonth">
-          <svg viewBox="0 0 24 24" class="chev chev-next"><path d="M9 6l6 6-6 6"/></svg>
-        </button>
+      <header class="topbar topbar-cal">
         <div class="topbar-actions">
           <button id="btn-today" class="pill-btn" data-i18n="today"></button>
+          <span class="spacer"></span>
           <button id="btn-layout" class="icon-btn" data-i18n-aria="layoutToggle" aria-pressed="false">
             <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path id="layout-line" d="M8 9h8M8 15h8"/></svg>
           </button>
@@ -55,6 +49,15 @@
           </button>
           <button id="btn-settings" class="icon-btn" data-i18n-aria="settings">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          </button>
+        </div>
+        <div class="month-row">
+          <button id="btn-prev" class="icon-btn" data-i18n-aria="prevMonth">
+            <svg viewBox="0 0 24 24" class="chev chev-prev"><path d="M15 6l-6 6 6 6"/></svg>
+          </button>
+          <h1 id="month-title" class="month-title"></h1>
+          <button id="btn-next" class="icon-btn" data-i18n-aria="nextMonth">
+            <svg viewBox="0 0 24 24" class="chev chev-next"><path d="M9 6l6 6-6 6"/></svg>
           </button>
         </div>
       </header>

@@ -431,3 +431,10 @@ body.with-install-banner #app { padding-bottom: calc(120px + env(safe-area-inset
 .cell.halves.day-filled > .note-dot { background: #fff; }
 .cell.halves.holiday.day-filled > .num { color: var(--holiday); background: #fff; text-shadow: none; border-radius: 999px; padding: 0 5px; }
 .cell.halves.today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--today-ring); }
+
+/* Calendar header: actions row, then the month on its own row */
+.topbar-cal { flex-direction: column; align-items: stretch; gap: 2px; padding-bottom: 4px; }
+.topbar-cal .topbar-actions { margin-inline-start: 0; width: 100%; gap: 4px; }
+.topbar-cal .spacer { flex: 1; }
+.month-row { display: flex; align-items: center; gap: 6px; }
+.topbar-cal .month-title { font-size: 1.35rem; text-align: center; }

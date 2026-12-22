@@ -1,6 +1,6 @@
 /* UI for نوباتي / MyShifts */
 (function () {
-  const APP_VERSION = '1.15.0'; // keep in sync with VERSION in sw.js
+  const APP_VERSION = '1.16.0'; // keep in sync with VERSION in sw.js
   const $ = (sel) => document.querySelector(sel);
 
   const ui = {
@@ -96,8 +96,7 @@
   function renderCalendar() {
     const { year, month } = ui;
     const weekStart = Number(Store.state.settings.weekStart);
-    const narrow = window.innerWidth < 430 && I18N[LANG].monthsShort;
-    $('#month-title').textContent = `${(narrow ? I18N[LANG].monthsShort : t('months'))[month]} ${year}`;
+    $('#month-title').textContent = `${t('months')[month]} ${year}`;
     $('#month-title').title = `${t('months')[month]} ${year}`;
 
     const wd = $('#weekdays');
@@ -547,7 +546,8 @@
   function attachSwipe(el) {
     let x0 = null, y0 = null;
     el.addEventListener('touchstart', (e) => {
-      if (e.touches.length !== 1) return;
+      // Scrolling the paint bar's type chips must not change the month.
+      if (e.touches.length !== 1 || e.target.closest('#paint-bar, .chip-row, dialog')) { x0 = null; return; }
       x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
     }, { passive: true });
     el.addEventListener('touchend', (e) => {
